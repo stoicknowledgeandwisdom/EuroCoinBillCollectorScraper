@@ -1,0 +1,65 @@
+# Scraper Framework Requirements
+# =============================
+
+# Core web scraping libraries
+aiohttp>=3.8.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+
+# Browser automation
+playwright>=1.40.0
+
+# Database and ORM
+sqlmodel>=0.0.14
+asyncpg>=0.29.0  # For PostgreSQL async support
+psycopg2-binary>=2.9.0  # Alternative PostgreSQL driver
+
+# Retry and resilience
+tenacity>=8.2.0
+
+# Data validation and parsing
+pydantic>=2.4.0
+
+# HTTP requests
+requests>=2.31.0
+
+# Data processing
+pandas>=2.0.0  # Optional for data analysis
+numpy>=1.24.0   # Optional for numerical operations
+
+# Async utilities
+asyncio-throttle>=1.0.2
+
+# User agent rotation
+fake-useragent>=1.4.0
+
+# Proxy support
+aiohttp-socks>=0.8.0  # For SOCKS proxy support
+
+# Configuration management
+python-dotenv>=1.0.0
+
+# Logging and monitoring
+structlog>=23.2.0
+
+# Development and testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.12.0
+
+# Optional: Advanced features
+# selenium>=4.15.0  # Alternative to Playwright
+# scrapy>=2.11.0    # Alternative scraping framework
+
+# Note: Standard library dependencies used
+# - asyncio (built-in)
+# - json (built-in) 
+# - logging (built-in)
+# - re (built-in)
+# - time (built-in)
+# - typing (built-in)
+# - urllib.parse (built-in)
+# - dataclasses (built-in)
+# - enum (built-in)
+# - abc (built-in)
+

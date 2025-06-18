@@ -1,0 +1,120 @@
+# Multi-stage build for Celery workers
+FROM python:3.11-slim-bullseye AS base
+
+# Install system dependencies and security updates
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        curl \
+        wget \
+        gnupg \
+        ca-certificates \
+        && \
+    apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Create non-root user and group
+RUN groupadd -r celerygroup --gid=1002 && \
+    useradd -r -g celerygroup --uid=1002 --home-dir=/app --shell=/bin/bash celeryuser
+
+# Set up application directory
+WORKDIR /app
+
+# Create necessary directories with proper ownership
+RUN mkdir -p /app/src /app/data /app/config /app/logs /app/cache /app/celery && \
+    chown -R celeryuser:celerygroup /app
+
+# Install Python dependencies (optimized for Celery)
+COPY requirements*.txt ./
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements_scrapers.txt && \
+    pip install --no-cache-dir -r requirements_gdpr.txt && \
+    pip install --no-cache-dir -r requirements_messaging.txt && \
+    pip install --no-cache-dir -r requirements_lead_scoring.txt && \
+    # Install Celery with optimizations
+    pip install --no-cache-dir \
+        celery[redis,gevent] \
+        flower \
+        prometheus-client \
+        sentry-sdk && \
+    # Remove pip cache and temporary files
+    pip cache purge && \
+    find /usr/local -depth \
+        \( \
+            \( -type d -a \( -name test -o -name tests -o -name idle_test \) \) \
+            -o \
+            \( -type f -a \( -name '*.pyc' -o -name '*.pyo' \) \) \
+        \) -exec rm -rf '{}' +
+
+# Copy application source code
+COPY --chown=celeryuser:celerygroup src/ /app/src/
+COPY --chown=celeryuser:celerygroup data/ /app/data/
+
+# Create config directory structure
+RUN mkdir -p /app/config && \
+    chown -R celeryuser:celerygroup /app/config
+
+# Set environment variables optimized for Celery
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONHASHSEED=random \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    CELERY_OPTIMIZATION=1 \
+    C_FORCE_ROOT=1
+
+# Celery health check script
+COPY --chown=celeryuser:celerygroup <<EOF /app/celery_healthcheck.py
+#!/usr/bin/env python3
+import sys
+import os
+from celery import Celery
+
+def check_celery_health():
+    """Health check for Celery workers."""
+    try:
+        broker_url = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/1')
+        app = Celery('healthcheck', broker=broker_url)
+        
+        # Check if broker is accessible
+        i = app.control.inspect()
+        stats = i.stats()
+        
+        if stats:
+            print("Celery worker health check passed")
+            return True
+        else:
+            print("Celery worker health check failed: no active workers")
+            return False
+            
+    except Exception as e:
+        print(f"Celery health check error: {e}")
+        return False
+
+if __name__ == "__main__":
+    if check_celery_health():
+        sys.exit(0)
+    else:
+        sys.exit(1)
+EOF
+
+# Make healthcheck script executable
+RUN chmod +x /app/celery_healthcheck.py
+
+# Switch to non-root user
+USER celeryuser:celerygroup
+
+# Set security-focused defaults
+LABEL maintainer="EuroCoinCollectorScraper Team" \
+      description="Secure Celery Worker for Euro Coin Collector Scraper" \
+      version="1.0" \
+      security.scan="enabled"
+
+# Health check for Celery
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD python /app/celery_healthcheck.py
+
+# Default command for Celery worker
+CMD ["celery", "-A", "src.automation.celery_config", "worker", "--loglevel=info", "--concurrency=4", "--pool=prefork", "--max-tasks-per-child=1000"]
+

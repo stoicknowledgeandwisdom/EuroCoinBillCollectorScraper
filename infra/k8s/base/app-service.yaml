@@ -1,0 +1,198 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: euro-coin-scraper-service
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: web
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-backend-protocol: tcp
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path: /health
+spec:
+  selector:
+    app: euro-coin-scraper
+    component: web
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+    protocol: TCP
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+  sessionAffinity: None
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: euro-coin-scraper-headless
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: web
+spec:
+  selector:
+    app: euro-coin-scraper
+    component: web
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+  clusterIP: None
+  type: ClusterIP
+
+---
+# Service for Celery metrics
+apiVersion: v1
+kind: Service
+metadata:
+  name: celery-worker-service
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-worker
+    component: worker
+spec:
+  selector:
+    app: celery-worker
+    component: worker
+  ports:
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+
+---
+# External Load Balancer Service (for Azure)
+apiVersion: v1
+kind: Service
+metadata:
+  name: euro-coin-scraper-lb
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: web
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-backend-protocol: tcp
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path: /health
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-protocol: http
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-interval: "10"
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-num-of-probe: "3"
+    service.beta.kubernetes.io/azure-load-balancer-mode: auto
+    service.beta.kubernetes.io/azure-load-balancer-resource-group: "euro-coin-scraper-rg"
+    service.beta.kubernetes.io/azure-pip-name: "euro-coin-scraper-pip"
+    service.beta.kubernetes.io/azure-dns-label-name: "euro-coin-scraper"
+spec:
+  selector:
+    app: euro-coin-scraper
+    component: web
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+    protocol: TCP
+  - name: https
+    port: 443
+    targetPort: 8000
+    protocol: TCP
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+  - 0.0.0.0/0  # Restrict in production
+  externalTrafficPolicy: Local
+
+---
+# Service Monitor for Prometheus scraping
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: euro-coin-scraper-metrics
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: euro-coin-scraper
+      component: web
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+    scheme: http
+    honorLabels: true
+  - port: metrics
+    interval: 30s
+    path: /metrics
+    scheme: http
+    honorLabels: true
+    targetPort: 8080
+  namespaceSelector:
+    matchNames:
+    - euro-coin-scraper
+
+---
+# Service Monitor for Celery metrics
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: celery-worker-metrics
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-worker
+    component: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: celery-worker
+      component: worker
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+    scheme: http
+    honorLabels: true
+  namespaceSelector:
+    matchNames:
+    - euro-coin-scraper
+
+---
+# Endpoints for health checks
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: euro-coin-scraper-health
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: health
+subsets:
+- addresses:
+  - ip: 127.0.0.1
+  ports:
+  - name: health
+    port: 8000
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: euro-coin-scraper-health
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: health
+spec:
+  ports:
+  - name: health
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+  type: ClusterIP
+

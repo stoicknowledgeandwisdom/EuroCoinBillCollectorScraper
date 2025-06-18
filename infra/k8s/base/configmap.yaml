@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: euro-coin-scraper-config
+  namespace: euro-coin-scraper
+data:
+  # Application Configuration
+  PYTHONPATH: "/app/src"
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONHASHSEED: "random"
+  
+  # Environment
+  ENVIRONMENT: "production"
+  LOG_LEVEL: "INFO"
+  
+  # Database Configuration (connection string comes from secret)
+  DATABASE_POOL_SIZE: "20"
+  DATABASE_MAX_OVERFLOW: "30"
+  DATABASE_POOL_TIMEOUT: "30"
+  DATABASE_POOL_RECYCLE: "3600"
+  
+  # Redis Configuration
+  REDIS_MAX_CONNECTIONS: "50"
+  REDIS_SOCKET_TIMEOUT: "5"
+  REDIS_SOCKET_CONNECT_TIMEOUT: "5"
+  REDIS_RETRY_ON_TIMEOUT: "true"
+  
+  # Celery Configuration
+  CELERY_WORKER_CONCURRENCY: "4"
+  CELERY_WORKER_MAX_TASKS_PER_CHILD: "1000"
+  CELERY_WORKER_PREFETCH_MULTIPLIER: "4"
+  CELERY_TASK_SOFT_TIME_LIMIT: "300"
+  CELERY_TASK_TIME_LIMIT: "600"
+  CELERY_RESULT_EXPIRES: "3600"
+  
+  # Security Configuration
+  SECURITY_PASSWORD_SALT: "production-salt-change-me"
+  SESSION_TIMEOUT: "3600"
+  
+  # Monitoring Configuration
+  METRICS_ENABLED: "true"
+  METRICS_PORT: "8080"
+  
+  # Feature Flags
+  GDPR_COMPLIANCE_ENABLED: "true"
+  AUDIT_LOGGING_ENABLED: "true"
+  RATE_LIMITING_ENABLED: "true"
+

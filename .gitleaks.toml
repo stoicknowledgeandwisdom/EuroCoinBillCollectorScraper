@@ -1,0 +1,91 @@
+[extend]
+# Extend and add to the base gitleaks config
+useDefault = true
+
+[allowlist]
+description = "Global allowlist"
+regexes = [
+  '''(?i)example''',
+  '''(?i)test.*key''',
+  '''(?i)sample.*secret''',
+  '''(?i)fake.*token''',
+  '''(?i)mock.*api''',
+  '''placeholder''',
+  '''<your.*key.*here>''',
+  '''your-api-key-here''',
+  '''enter-your-key-here''',
+  '''replace-with-your''',
+]
+
+paths = [
+  '''(.*?)(jpg|gif|doc|pdf|bin|bmp|png|ico|xlsx|docx)$''',
+  '''(.*?)\.git/.*''',
+  '''(.*?)node_modules/.*''',
+  '''(.*?)__pycache__/.*''',
+  '''(.*?)\.pyc$''',
+  '''(.*?)\.pyo$''',
+  '''(.*?)\.egg-info/.*''',
+  '''.*/tests?/.*fixtures?/.*''',
+  '''.*/test.*data/.*''',
+  '''.*/mock.*/.*''',
+]
+
+[[rules]]
+id = "euro-coin-api-key"
+description = "Euro Coin Collector API Keys"
+regex = '''(?i)(euro|coin|collector).{0,20}(api|key|token|secret).{0,20}['"=:\s]\s*[A-Za-z0-9+/]{20,}'''
+secretGroup = 3
+
+[[rules]]
+id = "ebay-api-credentials"
+description = "eBay API Credentials"
+regex = '''(?i)ebay.{0,20}(api|key|token|secret|client).{0,20}['"=:\s]\s*[A-Za-z0-9+/]{20,}'''
+secretGroup = 2
+
+[[rules]]
+id = "catawiki-credentials"
+description = "Catawiki API Credentials"
+regex = '''(?i)catawiki.{0,20}(api|key|token|secret).{0,20}['"=:\s]\s*[A-Za-z0-9+/]{20,}'''
+secretGroup = 2
+
+[[rules]]
+id = "social-media-tokens"
+description = "Social Media Platform Tokens"
+regex = '''(?i)(facebook|instagram|telegram|whatsapp|twitter).{0,20}(api|key|token|secret|access).{0,20}['"=:\s]\s*[A-Za-z0-9+/_-]{20,}'''
+secretGroup = 3
+
+[[rules]]
+id = "email-credentials"
+description = "Email Service Credentials"
+regex = '''(?i)(smtp|email|mail).{0,20}(password|pass|secret|key).{0,20}['"=:\s]\s*[A-Za-z0-9+/@._-]{8,}'''
+secretGroup = 2
+
+[[rules]]
+id = "database-connection"
+description = "Database Connection Strings"
+regex = '''(?i)(postgresql|mysql|mongodb|redis)://[^\\s'"<>]{20,}'''
+
+[[rules]]
+id = "crypto-private-keys"
+description = "Cryptocurrency Private Keys"
+regex = '''(?i)(private.{0,10}key|priv.{0,10}key).{0,20}['"=:\s]\s*[A-Za-z0-9+/]{50,}'''
+secretGroup = 2
+
+[[rules]]
+id = "encryption-keys"
+description = "Encryption Keys"
+regex = '''(?i)(encrypt|cipher|aes|rsa).{0,20}(key|secret).{0,20}['"=:\s]\s*[A-Za-z0-9+/=]{20,}'''
+secretGroup = 3
+
+[[rules]]
+id = "jwt-secrets"
+description = "JWT Secrets"
+regex = '''(?i)jwt.{0,20}secret.{0,20}['"=:\s]\s*[A-Za-z0-9+/=]{20,}'''
+secretGroup = 1
+
+[[rules]]
+id = "session-secrets"
+description = "Session Secrets"
+regex = '''(?i)session.{0,20}secret.{0,20}['"=:\s]\s*[A-Za-z0-9+/=]{20,}'''
+secretGroup = 1
+

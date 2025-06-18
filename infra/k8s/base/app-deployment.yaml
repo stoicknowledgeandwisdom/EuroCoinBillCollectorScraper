@@ -1,0 +1,328 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: euro-coin-scraper-app
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: euro-coin-scraper
+      component: web
+  template:
+    metadata:
+      labels:
+        app: euro-coin-scraper
+        component: web
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: euro-coin-scraper-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: euro-coin-scraper
+        image: euro-coin-scraper
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1001
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        - containerPort: 8080
+          name: metrics
+          protocol: TCP
+        command:
+        - python
+        - -m
+        - uvicorn
+        - src.main:app
+        - --host
+        - "0.0.0.0"
+        - --port
+        - "8000"
+        - --workers
+        - "4"
+        - --worker-class
+        - uvicorn.workers.UvicornWorker
+        - --access-log
+        - --log-level
+        - info
+        env:
+        - name: PYTHONPATH
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONPATH
+        - name: PYTHONUNBUFFERED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONUNBUFFERED
+        - name: PYTHONDONTWRITEBYTECODE
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONDONTWRITEBYTECODE
+        - name: ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: ENVIRONMENT
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: LOG_LEVEL
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: DATABASE_URL
+              optional: true
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: REDIS_URL
+              optional: true
+        - name: CELERY_BROKER_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_BROKER_URL
+              optional: true
+        - name: CELERY_RESULT_BACKEND
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_RESULT_BACKEND
+              optional: true
+        - name: JWT_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: JWT_SECRET_KEY
+              optional: true
+        - name: ENCRYPTION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: ENCRYPTION_KEY
+              optional: true
+        - name: SENTRY_DSN
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: SENTRY_DSN
+              optional: true
+        - name: API_KEYS
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: API_KEYS
+              optional: true
+        - name: DATABASE_POOL_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: DATABASE_POOL_SIZE
+        - name: DATABASE_MAX_OVERFLOW
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: DATABASE_MAX_OVERFLOW
+        - name: REDIS_MAX_CONNECTIONS
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: REDIS_MAX_CONNECTIONS
+        - name: GDPR_COMPLIANCE_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: GDPR_COMPLIANCE_ENABLED
+        - name: AUDIT_LOGGING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: AUDIT_LOGGING_ENABLED
+        - name: RATE_LIMITING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: RATE_LIMITING_ENABLED
+        - name: METRICS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: METRICS_ENABLED
+        - name: METRICS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: METRICS_PORT
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: logs
+          mountPath: /app/logs
+        - name: cache
+          mountPath: /app/cache
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+            httpHeaders:
+            - name: User-Agent
+              value: "k8s-liveness-probe"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+            httpHeaders:
+            - name: User-Agent
+              value: "k8s-readiness-probe"
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /startup
+            port: 8000
+            httpHeaders:
+            - name: User-Agent
+              value: "k8s-startup-probe"
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 30
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: euro-coin-scraper-secrets
+      - name: tmp
+        emptyDir: {}
+      - name: logs
+        emptyDir: {}
+      - name: cache
+        emptyDir: {}
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - euro-coin-scraper
+              topologyKey: kubernetes.io/hostname
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+---
+# HPA for the main application
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: euro-coin-scraper-app-hpa
+  namespace: euro-coin-scraper
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: euro-coin-scraper-app
+  minReplicas: 2
+  maxReplicas: 10
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 60
+      selectPolicy: Min
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 30
+      - type: Pods
+        value: 2
+        periodSeconds: 30
+      selectPolicy: Max
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+---
+# PodDisruptionBudget for the main application
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: euro-coin-scraper-app-pdb
+  namespace: euro-coin-scraper
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: euro-coin-scraper
+      component: web
+

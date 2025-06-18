@@ -1,0 +1,188 @@
+version: '3.8'
+
+services:
+  # Test PostgreSQL database
+  database:
+    image: postgres:15-alpine
+    container_name: euro-coin-test-db
+    restart: "no"
+    
+    environment:
+      - POSTGRES_DB=test_db
+      - POSTGRES_USER=test_user
+      - POSTGRES_PASSWORD=test_password
+      - POSTGRES_INITDB_ARGS="--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    
+    ports:
+      - "5433:5432"
+    
+    # Faster startup for testing
+    command: >
+      postgres
+      -c shared_preload_libraries=''
+      -c max_connections=100
+      -c shared_buffers=128MB
+      -c effective_cache_size=256MB
+      -c maintenance_work_mem=32MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=4MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c fsync=off
+      -c synchronous_commit=off
+      -c full_page_writes=off
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d test_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    
+    tmpfs:
+      - /var/lib/postgresql/data:noexec,nosuid,size=1G
+
+  # Test Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: euro-coin-test-redis
+    restart: "no"
+    
+    ports:
+      - "6380:6379"
+    
+    # Fast configuration for testing
+    command: >
+      redis-server
+      --appendonly no
+      --save ""
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --tcp-keepalive 60
+      --timeout 300
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    
+    tmpfs:
+      - /data:noexec,nosuid,size=256M
+
+  # Test SMTP server (for email testing)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: euro-coin-test-smtp
+    restart: "no"
+    
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    
+    environment:
+      - MH_STORAGE=memory
+      - MH_UI_BIND_ADDR=0.0.0.0:8025
+      - MH_API_BIND_ADDR=0.0.0.0:8025
+      - MH_SMTP_BIND_ADDR=0.0.0.0:1025
+    
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "1025"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Test application (optional for integration tests)
+  app-test:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: euro-coin-test-app
+    restart: "no"
+    
+    environment:
+      - PYTHONPATH=/app/src
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=test
+      - LOG_LEVEL=DEBUG
+      - DATABASE_URL=postgresql://test_user:test_password@database:5432/test_db
+      - REDIS_URL=redis://redis:6379/0
+      - EMAIL_HOST=mailhog
+      - EMAIL_PORT=1025
+      - EMAIL_USER=""
+      - EMAIL_PASSWORD=""
+      - SECRET_KEY=test_secret_key_for_testing_only
+    
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+    
+    # Override command for testing
+    command: >
+      sh -c "
+        python -m pytest tests/integration/ -v --tb=short
+      "
+    
+    volumes:
+      - ../tests:/app/tests:ro
+      - ../src:/app/src:ro
+      - test-logs:/app/logs
+    
+    networks:
+      - test-network
+
+  # Test database migrations
+  migrate-test:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: euro-coin-test-migrate
+    restart: "no"
+    
+    environment:
+      - PYTHONPATH=/app/src
+      - DATABASE_URL=postgresql://test_user:test_password@database:5432/test_db
+    
+    depends_on:
+      database:
+        condition: service_healthy
+    
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        python scripts/seed_reference_data.py
+      "
+    
+    volumes:
+      - ../infra/migrations:/app/infra/migrations:ro
+      - ../scripts:/app/scripts:ro
+      - ../src:/app/src:ro
+    
+    networks:
+      - test-network
+
+# Named volumes for test data persistence during test runs
+volumes:
+  test-logs:
+    driver: local
+  test-data:
+    driver: local
+
+# Test network
+networks:
+  test-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.21.0.0/16
+

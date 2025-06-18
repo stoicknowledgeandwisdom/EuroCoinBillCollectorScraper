@@ -1,0 +1,84 @@
+# Testing Requirements
+# All dependencies needed for comprehensive testing (unit, integration, E2E, fuzz)
+
+# Core Testing Framework
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.11.0
+pytest-xdist>=3.3.0  # Parallel test execution
+pytest-html>=3.2.0   # HTML test reports
+
+# Coverage Reporting
+coverage>=7.2.0
+coverage-badge>=1.1.0
+
+# Database Testing
+pytest-postgresql>=5.0.0
+pytest-redis>=3.0.0
+
+# HTTP/API Testing  
+httpx>=0.24.0
+aiohttp>=3.8.0
+requests-mock>=1.11.0
+
+# End-to-End Testing
+playwright>=1.37.0
+selenium>=4.11.0
+
+# Fuzz Testing
+hypothesis>=6.82.0
+faker>=19.3.0
+
+# Performance Testing
+pytest-benchmark>=4.0.0
+memory-profiler>=0.61.0
+
+# Security Testing
+bandit>=1.7.5
+safety>=2.3.0
+
+# Test Data Generation
+factory-boy>=3.3.0
+freezegun>=1.2.0
+
+# Docker Integration
+docker>=6.1.0
+pytest-docker>=2.0.0
+
+# Mocking and Fixtures
+responses>=0.23.0
+freezegun>=1.2.0
+time-machine>=2.10.0
+
+# Code Quality
+flake8>=6.0.0
+black>=23.7.0
+isort>=5.12.0
+mypy>=1.5.0
+
+# Utilities
+python-dotenv>=1.0.0
+pydantic>=2.1.0
+click>=8.1.0
+
+# Database
+psycopg2-binary>=2.9.0
+redis>=4.6.0
+sqlmodel>=0.0.8
+alembic>=1.11.0
+
+# Core Application Dependencies (for testing)
+fastapi>=0.100.0
+uvicorn>=0.23.0
+celery>=5.3.0
+pydantic>=2.1.0
+python-multipart>=0.0.6
+
+# Email Testing
+aiosmtpd>=1.4.4
+
+# Excel/CSV Testing
+openpyxl>=3.1.0
+pandas>=2.0.0
+

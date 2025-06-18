@@ -1,0 +1,71 @@
+# Multi-Platform Messaging Gateway Requirements
+# ============================================
+
+# Core HTTP and async libraries
+aiohttp>=3.8.0
+asyncio-throttle>=1.0.2
+
+# Redis for rate limiting (optional)
+redis>=5.0.0
+
+# Email libraries
+# DKIM signing (optional)
+dkimpy>=1.0.5
+
+# Social media API libraries
+# Facebook/Instagram Graph API - no specific library needed (HTTP API)
+# X (Twitter) API - no specific library needed (HTTP API)  
+
+# WhatsApp Cloud API - no specific library needed (HTTP API)
+
+# Telegram Bot API
+python-telegram-bot>=20.0  # Optional dependency
+
+# eBay API - no specific library needed (HTTP API)
+
+# Data processing and validation
+pydantic>=2.4.0
+
+# Configuration management
+python-dotenv>=1.0.0
+
+# Logging and monitoring
+structlog>=23.2.0
+
+# Development and testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.12.0
+
+# Optional: Additional features
+# Image generation for Instagram text posts
+# Pillow>=10.0.0
+
+# Optional: Database for webhook storage
+# sqlmodel>=0.0.14
+# asyncpg>=0.29.0
+
+# Note: Platform-specific dependencies
+# Facebook/Instagram: Requires Meta Developer Account and App Review
+# X (Twitter): Requires Twitter Developer Account and API keys
+# WhatsApp: Requires WhatsApp Business Account and Meta approval
+# Telegram: Requires Bot Token from @BotFather
+# eBay: Requires eBay Developer Account and OAuth setup
+
+# Standard library dependencies used (built-in):
+# - json
+# - base64
+# - hashlib
+# - hmac
+# - time
+# - os
+# - email
+# - smtplib
+# - imaplib
+# - ssl
+# - asyncio
+# - datetime
+# - typing
+# - logging
+# - urllib.parse
+

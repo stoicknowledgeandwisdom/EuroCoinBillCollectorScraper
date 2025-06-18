@@ -1,0 +1,45 @@
+# GDPR Compliance Framework Requirements
+# =====================================
+
+# Core cryptography for encryption
+cryptography>=41.0.0
+
+# Optional: HTTP requests for Doppler integration
+requests>=2.31.0
+
+# Data handling and validation
+typing-extensions>=4.7.0
+
+# Testing requirements (for unit tests)
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+
+# Development requirements
+black>=23.7.0
+flake8>=6.0.0
+mypy>=1.5.0
+
+# Documentation
+sphinx>=7.1.0
+sphinx-rtd-theme>=1.3.0
+
+# Note: Standard library dependencies
+# - sqlite3 (built-in)
+# - json (built-in)
+# - datetime (built-in)
+# - logging (built-in)
+# - hashlib (built-in)
+# - uuid (built-in)
+# - os (built-in)
+# - base64 (built-in)
+# - csv (built-in)
+# - zipfile (built-in)
+# - threading (built-in)
+# - functools (built-in)
+# - dataclasses (Python 3.7+)
+# - enum (built-in)
+# - io (built-in)
+# - re (built-in)
+# - unittest (built-in)
+

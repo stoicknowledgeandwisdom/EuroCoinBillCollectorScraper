@@ -1,0 +1,35 @@
+# Lead Scoring System Requirements
+# ===============================
+
+# Core NLP and ML libraries
+sentence-transformers>=2.2.0  # HuggingFace sentence embeddings
+torch>=2.0.0                  # PyTorch for sentence-transformers
+transformers>=4.30.0          # HuggingFace transformers
+numpy>=1.24.0                 # Numerical computations
+
+# HTTP client for webhooks
+aiohttp>=3.8.0               # Async HTTP client
+
+# Database and ORM (already in other requirements but listed for completeness)
+sqlmodel>=0.0.14             # Database ORM
+psycopg2-binary>=2.9.0       # PostgreSQL driver
+
+# Development and testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.12.0
+
+# Optional: GPU acceleration for faster embeddings
+# torch-audio>=2.0.0         # Audio processing (if needed)
+# torch-vision>=0.15.0       # Image processing (if needed)
+
+# Note: sentence-transformers will automatically download the
+# "distiluse-base-multilingual-cased" model on first use.
+# The model is approximately 500MB and will be cached locally.
+
+# Additional notes:
+# - The system gracefully falls back to keyword-based sentiment analysis
+#   if the HuggingFace model fails to load
+# - All scoring is done asynchronously to avoid blocking operations
+# - Webhook notifications are fire-and-forget with error logging
+

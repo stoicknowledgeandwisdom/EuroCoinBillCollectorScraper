@@ -1,0 +1,327 @@
+# Custom Resource Definition for Celery Queue Length Metric
+apiVersion: v1
+kind: ServiceMonitor
+metadata:
+  name: celery-metrics
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-worker
+spec:
+  selector:
+    matchLabels:
+      app: celery-worker
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+
+---
+# Celery Queue Length Exporter Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: celery-metrics-service
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-worker
+    component: metrics
+spec:
+  selector:
+    app: celery-worker
+    component: worker
+  ports:
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+  type: ClusterIP
+
+---
+# HPA v2 with Custom Metrics for Celery Queue Length
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: celery-worker-hpa
+  namespace: euro-coin-scraper
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: celery-worker
+  minReplicas: 2
+  maxReplicas: 20
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 60
+      - type: Pods
+        value: 2
+        periodSeconds: 60
+      selectPolicy: Min
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 30
+      - type: Pods
+        value: 4
+        periodSeconds: 30
+      selectPolicy: Max
+  metrics:
+  # Scale based on Celery queue length (primary metric)
+  - type: External
+    external:
+      metric:
+        name: celery_queue_length
+        selector:
+          matchLabels:
+            queue: "default"
+      target:
+        type: AverageValue
+        averageValue: "10"
+  # Scale based on CPU utilization (secondary metric)
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  # Scale based on Memory utilization (tertiary metric)
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  # Scale based on custom Celery task processing rate
+  - type: Pods
+    pods:
+      metric:
+        name: celery_tasks_per_second
+      target:
+        type: AverageValue
+        averageValue: "5"
+
+---
+# Celery Queue Metrics Exporter Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-exporter
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-exporter
+    component: metrics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: celery-exporter
+      component: metrics
+  template:
+    metadata:
+      labels:
+        app: celery-exporter
+        component: metrics
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9540"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: euro-coin-scraper-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1002
+        fsGroup: 1002
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: celery-exporter
+        image: danihodovic/celery-exporter:latest
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1002
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - containerPort: 9540
+          name: metrics
+          protocol: TCP
+        env:
+        - name: CELERY_EXPORTER_BROKER_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_BROKER_URL
+              optional: true
+        - name: CELERY_EXPORTER_LISTEN_ADDRESS
+          value: "0.0.0.0:9540"
+        - name: CELERY_EXPORTER_MAX_TASKS
+          value: "10000"
+        - name: CELERY_EXPORTER_NAMESPACE
+          value: "celery"
+        - name: CELERY_EXPORTER_LOG_LEVEL
+          value: "INFO"
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        livenessProbe:
+          httpGet:
+            path: /metrics
+            port: 9540
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: 9540
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: euro-coin-scraper-secrets
+      - name: tmp
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: celery-exporter-service
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-exporter
+    component: metrics
+spec:
+  selector:
+    app: celery-exporter
+    component: metrics
+  ports:
+  - name: metrics
+    port: 9540
+    targetPort: 9540
+  type: ClusterIP
+
+---
+# KEDA ScaledObject for advanced autoscaling based on Redis queue length
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: celery-worker-scaledobject
+  namespace: euro-coin-scraper
+spec:
+  scaleTargetRef:
+    name: celery-worker
+  pollingInterval: 30
+  cooldownPeriod: 300
+  idleReplicaCount: 1
+  minReplicaCount: 2
+  maxReplicaCount: 50
+  fallback:
+    failureThreshold: 3
+    replicas: 5
+  advanced:
+    restoreToOriginalReplicaCount: true
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+          - type: Percent
+            value: 50
+            periodSeconds: 60
+        scaleUp:
+          stabilizationWindowSeconds: 60
+          policies:
+          - type: Percent
+            value: 100
+            periodSeconds: 30
+  triggers:
+  # Redis queue length trigger
+  - type: redis
+    metadata:
+      address: redis-service:6379
+      username: ""
+      passwordFromEnv: REDIS_PASSWORD
+      listName: celery
+      listLength: "10"
+      activationListLength: "5"
+      databaseIndex: "1"
+  # Prometheus metrics trigger for task processing rate
+  - type: prometheus
+    metadata:
+      serverAddress: http://prometheus-service:9090
+      metricName: celery_tasks_per_second
+      threshold: "5"
+      query: rate(celery_tasks_total[5m])
+  # CPU utilization trigger
+  - type: cpu
+    metricType: Utilization
+    metadata:
+      value: "70"
+  # Memory utilization trigger  
+  - type: memory
+    metricType: Utilization
+    metadata:
+      value: "80"
+
+---
+# PodDisruptionBudget for Celery workers
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: celery-worker-pdb
+  namespace: euro-coin-scraper
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: celery-worker
+      component: worker
+
+---
+# VerticalPodAutoscaler for Celery workers (optional)
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: celery-worker-vpa
+  namespace: euro-coin-scraper
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: celery-worker
+  updatePolicy:
+    updateMode: "Auto"
+  resourcePolicy:
+    containerPolicies:
+    - containerName: celery-worker
+      minAllowed:
+        cpu: 100m
+        memory: 256Mi
+      maxAllowed:
+        cpu: 2000m
+        memory: 4Gi
+      controlledResources: ["cpu", "memory"]
+      controlledValues: RequestsAndLimits
+

@@ -1,0 +1,54 @@
+# Security scanning and analysis tools
+bandit==1.7.5                    # Security linter for Python
+semgrep==1.52.0                  # Static analysis for finding bugs and security issues
+safety==2.3.5                    # Dependency vulnerability scanner
+gitleaks==8.18.0                 # Git secrets scanner
+
+# Code quality and formatting tools
+black==23.12.1                   # Code formatter
+isort==5.13.2                    # Import sorter
+mypy==1.8.0                      # Static type checker
+pylint==3.0.3                    # Python linter
+flake8==7.0.0                    # Style guide enforcer
+pydocstyle==6.3.0                # Docstring style checker
+
+# Testing and coverage
+pytest==7.4.4                    # Testing framework
+pytest-cov==4.1.0                # Coverage plugin for pytest
+pytest-mock==3.12.0              # Mock plugin for pytest
+pytest-asyncio==0.23.2           # Async support for pytest
+pytest-xdist==3.5.0              # Parallel test execution
+coverage==7.4.0                  # Code coverage measurement
+
+# Pre-commit hooks
+pre-commit==3.6.0                # Pre-commit hook framework
+
+# Security monitoring and logging
+sentry-sdk==1.40.5               # Error monitoring and performance
+prometheus-client==0.19.0        # Metrics collection
+structlog==23.2.0                # Structured logging
+
+# Environment and secrets management
+python-dotenv==1.0.0             # Environment variable loader
+cryptography==41.0.8             # Cryptographic library
+bcrypt==4.1.2                    # Password hashing
+passlib==1.7.4                   # Password hashing utilities
+
+# Container security tools (for local development)
+trivy==0.48.3                    # Container vulnerability scanner
+hadolint==2.12.0                 # Dockerfile linter
+
+# Additional security libraries
+oauthlib==3.2.2                  # OAuth implementation
+pyjwt==2.8.0                     # JSON Web Token implementation
+itsdangerous==2.1.2              # Various helpers for trusted signatures
+
+# GDPR and compliance
+pycryptodome==3.19.0             # Cryptographic library
+faker==22.2.0                    # Fake data generation for testing
+
+# Type checking stubs
+types-requests==2.31.0.20240125
+types-PyYAML==6.0.12.12
+types-setuptools==69.0.0.20240125
+

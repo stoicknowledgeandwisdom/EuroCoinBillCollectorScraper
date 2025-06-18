@@ -1,0 +1,72 @@
+{
+  "validation_summary": {
+    "start_time": "2025-06-18T03:15:48.813955",
+    "end_time": null,
+    "duration_seconds": null,
+    "total_issues": 5,
+    "high_severity_issues": 5
+  },
+  "scraping_results": {
+    "total_contacts": 0,
+    "sites_tested": 3,
+    "contacts_per_site": {
+      "ebay": 0,
+      "catawiki": 0,
+      "forum_phpbb": 0
+    }
+  },
+  "consent_validation": {
+    "success_count": 0,
+    "failure_count": 0,
+    "failures": []
+  },
+  "email_deliverability": {},
+  "unsubscribe_validation": {
+    "success_rate": 0,
+    "total_tested": 0,
+    "successful": 0,
+    "details": []
+  },
+  "issues": [
+    {
+      "timestamp": "2025-06-18T03:15:48.824480",
+      "category": "scraping",
+      "title": "ebay scraping error",
+      "description": "(in table 'collectors', column 'tags'): Compiler <sqlalchemy.dialects.sqlite.base.SQLiteTypeCompiler object at 0x000001585EE87F10> can't render element of type ARRAY",
+      "severity": "high"
+    },
+    {
+      "timestamp": "2025-06-18T03:15:48.825488",
+      "category": "scraping",
+      "title": "catawiki scraping error",
+      "description": "(in table 'collectors', column 'tags'): Compiler <sqlalchemy.dialects.sqlite.base.SQLiteTypeCompiler object at 0x000001585EECB490> can't render element of type ARRAY",
+      "severity": "high"
+    },
+    {
+      "timestamp": "2025-06-18T03:15:48.827487",
+      "category": "scraping",
+      "title": "forum_phpbb scraping error",
+      "description": "(in table 'collectors', column 'tags'): Compiler <sqlalchemy.dialects.sqlite.base.SQLiteTypeCompiler object at 0x000001585EED6190> can't render element of type ARRAY",
+      "severity": "high"
+    },
+    {
+      "timestamp": "2025-06-18T03:15:48.827487",
+      "category": "email",
+      "title": "No test recipients configured",
+      "description": "Cannot test deliverability without test email addresses",
+      "severity": "high"
+    },
+    {
+      "timestamp": "2025-06-18T03:15:48.828487",
+      "category": "unsubscribe",
+      "title": "Unsubscribe flow failures",
+      "description": "Unsubscribe success rate: 0.00%",
+      "severity": "high"
+    }
+  ],
+  "metrics": {
+    "total_contacts_scraped": 0,
+    "consent_success_rate": 0,
+    "unsubscribe_success_rate": 0
+  }
+}

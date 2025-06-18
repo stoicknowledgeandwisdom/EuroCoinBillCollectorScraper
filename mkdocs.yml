@@ -1,0 +1,245 @@
+site_name: Euro Coin Bill Collector Scraper
+site_description: Comprehensive Euro coin and bill collector scraping platform with GDPR compliance
+site_author: EuroCoinCollectorScraper Team
+site_url: https://eurocoincollectorscraper.github.io/EuroCoinBillCollectorScraper/
+
+repo_name: EuroCoinBillCollectorScraper
+repo_url: https://github.com/EuroCoinCollectorScraper/EuroCoinBillCollectorScraper
+edit_uri: edit/main/docs/
+
+copyright: Copyright &copy; 2024 EuroCoinCollectorScraper Team
+
+theme:
+  name: material
+  language: en
+  palette:
+    # Palette toggle for automatic mode
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    # Palette toggle for light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    # Palette toggle for dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  features:
+    - announce.dismiss
+    - content.action.edit
+    - content.action.view
+    - content.code.annotate
+    - content.code.copy
+    - content.code.select
+    - content.tabs.link
+    - content.tooltips
+    - header.autohide
+    - navigation.expand
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.progress
+    - navigation.prune
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+    - toc.integrate
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
+    view: material/eye
+    tag:
+      security: material/security
+      gdpr: material/shield-check
+      api: material/api
+      scraper: material/web
+
+plugins:
+  - search:
+      separator: '[\s\-,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+  - minify:
+      minify_html: true
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: timeago
+  - git-committers:
+      repository: EuroCoinCollectorScraper/EuroCoinBillCollectorScraper
+      branch: main
+  - tags:
+      tags_file: tags.md
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_root_toc_entry: true
+            heading_level: 1
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink:
+      normalize_issue_symbols: true
+      repo_url_shorthand: true
+      user: EuroCoinCollectorScraper
+      repo: EuroCoinBillCollectorScraper
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets:
+      auto_append:
+        - includes/mkdocs.md
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+      combine_header_slug: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+extra:
+  version:
+    provider: mike
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/EuroCoinCollectorScraper
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/euro-coin-collector-scraper/
+  tags:
+    Security: security
+    GDPR: gdpr
+    API: api
+    Scraper: scraper
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://polyfill.io/v3/polyfill.min.js?features=es6
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
+    - Video Tutorials: getting-started/video-tutorials.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Components: architecture/components.md
+    - Data Flow: architecture/data-flow.md
+    - Security: architecture/security.md
+  - API Reference:
+    - Overview: api/overview.md
+    - Authentication: api/authentication.md
+    - Endpoints: api/endpoints.md
+    - Examples: api/examples.md
+    - Postman Collection: api/postman.md
+  - Modules:
+    - Scrapers:
+        - Overview: modules/scrapers/overview.md
+        - Base Spider: modules/scrapers/base-spider.md
+        - eBay Scraper: modules/scrapers/ebay.md
+        - Catawiki Scraper: modules/scrapers/catawiki.md
+        - Instagram Scraper: modules/scrapers/instagram.md
+        - Forum Scraper: modules/scrapers/forum.md
+    - CRM System:
+        - Overview: modules/crm/overview.md
+        - Database Models: modules/crm/models.md
+        - Lead Scoring: modules/crm/lead-scoring.md
+        - GDPR Compliance: modules/crm/gdpr.md
+    - Messaging:
+        - Overview: modules/messaging/overview.md
+        - Gateways: modules/messaging/gateways.md
+        - Rate Limiting: modules/messaging/rate-limiting.md
+    - Automation:
+        - Overview: modules/automation/overview.md
+        - Campaign Engine: modules/automation/campaign-engine.md
+        - Celery Configuration: modules/automation/celery.md
+  - GDPR Compliance:
+    - Overview: gdpr/overview.md
+    - Data Protection: gdpr/data-protection.md
+    - Consent Management: gdpr/consent-management.md
+    - Data Portability: gdpr/data-portability.md
+    - Erasure Service: gdpr/erasure-service.md
+    - Audit Logging: gdpr/audit-logging.md
+    - Privacy Policy: gdpr/privacy-policy.md
+  - Security:
+    - Overview: security/overview.md
+    - Authentication: security/authentication.md
+    - Data Encryption: security/data-encryption.md
+    - Vulnerability Management: security/vulnerability-management.md
+    - Security Testing: security/testing.md
+  - Deployment:
+    - Overview: deployment/overview.md
+    - Infrastructure: deployment/infrastructure.md
+    - CI/CD Pipeline: deployment/ci-cd.md
+    - Monitoring: deployment/monitoring.md
+    - Scaling: deployment/scaling.md
+  - Testing:
+    - Overview: testing/overview.md
+    - Unit Tests: testing/unit-tests.md
+    - Integration Tests: testing/integration-tests.md
+    - Security Tests: testing/security-tests.md
+    - Performance Tests: testing/performance-tests.md
+  - Troubleshooting:
+    - Common Issues: troubleshooting/common-issues.md
+    - FAQ: troubleshooting/faq.md
+    - Support: troubleshooting/support.md
+  - Contributing:
+    - Guidelines: contributing/guidelines.md
+    - Code of Conduct: contributing/code-of-conduct.md
+    - Development Setup: contributing/development-setup.md
+  - Changelog: changelog.md
+  - Tags: tags.md
+

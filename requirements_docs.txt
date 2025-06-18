@@ -1,0 +1,38 @@
+# Documentation Requirements for Euro Coin Bill Collector Scraper
+# This file contains all dependencies needed for building and serving documentation
+
+# Core MkDocs
+mkdocs==1.5.3
+mkdocs-material==9.5.2
+
+# Plugins
+mkdocs-git-revision-date-localized-plugin==1.2.2
+mkdocs-git-committers-plugin-2==2.2.3
+mkdocstrings[python]==0.24.0
+mkdocs-minify-plugin==0.7.1
+mkdocs-redirects==1.2.1
+mkdocs-glightbox==0.3.4
+mkdocs-swagger-ui-tag==0.6.6
+
+# Markdown Extensions  
+pymdown-extensions==10.7
+markdown-include==0.8.1
+
+# Image processing for social cards
+pillow==10.1.0
+cairosvg==2.7.1
+
+# Additional utilities
+jinja2==3.1.2
+markupsafe==2.1.3
+pyyaml==6.0.1
+watchdog==3.0.0
+
+# Fast API for auto-generating API docs
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Optional: For PDF generation
+# mkdocs-pdf-export-plugin==0.5.10
+# weasyprint==60.2
+

@@ -1,0 +1,32 @@
+{
+  "max_sites": 3,
+  "max_contacts": 100,
+  "target_sites": [
+    "ebay",
+    "catawiki", 
+    "forum_phpbb"
+  ],
+  "email_config": {
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "your-email@gmail.com",
+    "password": "your-app-password",
+    "from_email": "noreply@eurocoinbillcollector.com",
+    "use_tls": true,
+    "daily_limit": 100
+  },
+  "test_recipients": [
+    "test@yourdomain.com",
+    "validation@yourdomain.com"
+  ],
+  "pilot_db": "pilot_validation.db",
+  "consent_db": "pilot_consent.db",
+  "validation_timeout": 300,
+  "deliverability_check_delay": 60,
+  "github_config": {
+    "repo": "your-org/eurocoinbillcollector",
+    "token": "github_personal_access_token_here",
+    "project_board": "Sprint 2"
+  }
+}
+

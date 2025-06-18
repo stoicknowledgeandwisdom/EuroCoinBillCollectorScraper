@@ -1,0 +1,255 @@
+version: '3.8'
+
+services:
+  # Main application service
+  euro-coin-scraper:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: development
+    container_name: euro-coin-scraper-local
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    
+    # Development environment settings
+    environment:
+      - PYTHONPATH=/app/src
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+      - DATABASE_URL=postgresql://eurocoins:eurocoins@database:5432/eurocoins
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/2
+    
+    # Development volumes (allow hot reloading)
+    volumes:
+      - ../src:/app/src
+      - ../data:/app/data
+      - ../config:/app/config
+      - app-logs:/app/logs
+      - app-cache:/app/cache
+    
+    networks:
+      - app-network
+    
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # PostgreSQL database
+  database:
+    image: postgres:15-alpine
+    container_name: euro-coin-db-local
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    
+    environment:
+      - POSTGRES_DB=eurocoins
+      - POSTGRES_USER=eurocoins
+      - POSTGRES_PASSWORD=eurocoins
+      - POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=scram-sha-256
+    
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    
+    networks:
+      - app-network
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eurocoins -d eurocoins"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Redis cache and message broker
+  redis:
+    image: redis:7-alpine
+    container_name: euro-coin-redis-local
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-devpassword}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    
+    volumes:
+      - redis-data:/data
+    
+    networks:
+      - app-network
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Celery worker for background tasks
+  celery-worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: development
+    container_name: euro-coin-celery-local
+    restart: unless-stopped
+    
+    environment:
+      - PYTHONPATH=/app/src
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+      - DATABASE_URL=postgresql://eurocoins:eurocoins@database:5432/eurocoins
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/2
+    
+    command: celery -A src.automation.celery_config worker --loglevel=debug --concurrency=2 --pool=prefork
+    
+    volumes:
+      - ../src:/app/src
+      - ../data:/app/data:ro
+      - ../config:/app/config:ro
+      - app-logs:/app/logs
+      - app-cache:/app/cache
+    
+    networks:
+      - app-network
+    
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Celery Beat scheduler
+  celery-beat:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: development
+    container_name: euro-coin-celery-beat-local
+    restart: unless-stopped
+    
+    environment:
+      - PYTHONPATH=/app/src
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+      - DATABASE_URL=postgresql://eurocoins:eurocoins@database:5432/eurocoins
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/2
+    
+    command: celery -A src.automation.celery_config beat --loglevel=debug --pidfile=/tmp/celerybeat.pid --schedule=/tmp/celerybeat-schedule
+    
+    volumes:
+      - ../src:/app/src
+      - ../data:/app/data:ro
+      - ../config:/app/config:ro
+      - app-logs:/app/logs
+      - celery-beat-data:/tmp
+    
+    networks:
+      - app-network
+    
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Flower (Celery monitoring)
+  flower:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: development
+    container_name: euro-coin-flower-local
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    
+    environment:
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-devpassword}@redis:6379/2
+    
+    command: celery -A src.automation.celery_config flower --port=5555
+    
+    volumes:
+      - ../src:/app/src
+    
+    networks:
+      - app-network
+    
+    depends_on:
+      - redis
+
+  # Local monitoring stack
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: euro-coin-prometheus-local
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    
+    networks:
+      - app-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: euro-coin-grafana-local
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    
+    networks:
+      - app-network
+
+# Named volumes
+volumes:
+  postgres-data:
+  redis-data:
+  app-logs:
+  app-cache:
+  celery-beat-data:
+  prometheus-data:
+  grafana-data:
+
+# Networks
+networks:
+  app-network:
+    driver: bridge
+

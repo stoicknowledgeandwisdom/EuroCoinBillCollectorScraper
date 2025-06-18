@@ -1,0 +1,653 @@
+{
+  "info": {
+    "name": "Euro Coin Bill Collector Scraper API",
+    "description": "Comprehensive API collection for the Euro Coin Bill Collector Scraper platform. This collection includes all endpoints for scraping, CRM, messaging, automation, and GDPR compliance features.",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "euro-coin-collector-api-collection"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.eurocoinscollector.com",
+      "type": "string"
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string"
+    },
+    {
+      "key": "api_token",
+      "value": "your_api_token_here",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "description": "System health and utility endpoints",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Check system health and service status"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Postman Collection",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/postman-collection",
+              "host": ["{{base_url}}"],
+              "path": ["postman-collection"]
+            },
+            "description": "Get download links for Postman collection and environment"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "description": "API authentication endpoints",
+      "item": [
+        {
+          "name": "Get API Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"your_username\",\n  \"password\": \"your_password\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/token",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "token"]
+            },
+            "description": "Authenticate and get API token"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Refresh expired API token"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scrapers",
+      "description": "Web scraping operations for various platforms",
+      "item": [
+        {
+          "name": "List Scrapers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/scrapers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "scrapers"]
+            },
+            "description": "Get list of available scrapers"
+          },
+          "response": []
+        },
+        {
+          "name": "Start eBay Scraper",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"search_terms\": [\"euro coins\", \"commemorative euros\"],\n  \"categories\": [\"coins\", \"collectibles\"],\n  \"max_pages\": 10,\n  \"filters\": {\n    \"min_price\": 1,\n    \"max_price\": 1000,\n    \"condition\": [\"new\", \"used\"],\n    \"auction_type\": [\"auction\", \"buy_it_now\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/scrapers/ebay/start",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "scrapers", "ebay", "start"]
+            },
+            "description": "Start eBay scraping job"
+          },
+          "response": []
+        },
+        {
+          "name": "Start Catawiki Scraper",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\"coins-euro\", \"banknotes-euro\"],\n  \"max_auctions\": 100,\n  \"status_filter\": [\"active\", \"ended\"],\n  \"date_range\": {\n    \"start_date\": \"2024-01-01\",\n    \"end_date\": \"2024-12-31\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/scrapers/catawiki/start",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "scrapers", "catawiki", "start"]
+            },
+            "description": "Start Catawiki scraping job"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scraper Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/scrapers/{{job_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "scrapers", "{{job_id}}", "status"]
+            },
+            "description": "Get status of a scraping job"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scraper Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/scrapers/{{job_id}}/results?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "scrapers", "{{job_id}}", "results"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Get results from a scraping job"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "CRM",
+      "description": "Customer relationship management operations",
+      "item": [
+        {
+          "name": "List Contacts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/crm/contacts?page=1&limit=50&segment=high_value",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "crm", "contacts"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "segment",
+                  "value": "high_value"
+                }
+              ]
+            },
+            "description": "Get list of CRM contacts with filtering"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Collector\",\n  \"email\": \"john@example.com\",\n  \"phone\": \"+1234567890\",\n  \"preferences\": {\n    \"coin_types\": [\"commemorative\", \"rare\"],\n    \"budget_range\": \"500-2000\",\n    \"preferred_contact\": \"email\"\n  },\n  \"source\": \"ebay_scraper\",\n  \"tags\": [\"high_value\", \"active_bidder\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/crm/contacts",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "crm", "contacts"]
+            },
+            "description": "Create new contact in CRM"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lead Score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/crm/leads/{{contact_id}}/score",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "crm", "leads", "{{contact_id}}", "score"]
+            },
+            "description": "Get AI-generated lead score for a contact"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Lead Score",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"behavioral_data\": {\n    \"website_visits\": 15,\n    \"email_opens\": 8,\n    \"auction_participation\": 3,\n    \"purchase_history\": {\n      \"total_spent\": 1500,\n      \"purchase_frequency\": \"monthly\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/crm/leads/{{contact_id}}/score",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "crm", "leads", "{{contact_id}}", "score"]
+            },
+            "description": "Update lead score with new behavioral data"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging",
+      "description": "Multi-channel messaging and communication",
+      "item": [
+        {
+          "name": "Send Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": [\"collector@example.com\"],\n  \"template_id\": \"new_coins_alert\",\n  \"variables\": {\n    \"collector_name\": \"John\",\n    \"coin_listings\": [\n      {\n        \"title\": \"2024 Special Edition Euro\",\n        \"price\": \"€150\",\n        \"url\": \"https://example.com/coin/123\"\n      }\n    ]\n  },\n  \"schedule_time\": \"2024-12-20T09:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/messaging/email/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "messaging", "email", "send"]
+            },
+            "description": "Send personalized email to collectors"
+          },
+          "response": []
+        },
+        {
+          "name": "Send WhatsApp Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"+1234567890\",\n  \"template_name\": \"coin_alert\",\n  \"language\": \"en\",\n  \"components\": [\n    {\n      \"type\": \"body\",\n      \"parameters\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"John\"\n        },\n        {\n          \"type\": \"text\",\n          \"text\": \"Rare 2€ coin from Finland\"\n        }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/messaging/whatsapp/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "messaging", "whatsapp", "send"]
+            },
+            "description": "Send WhatsApp message via Business API"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Message Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/messaging/status/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "messaging", "status", "{{message_id}}"]
+            },
+            "description": "Get delivery status of a sent message"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Automation",
+      "description": "Campaign automation and workflow management",
+      "item": [
+        {
+          "name": "List Campaigns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/automation/campaigns",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "automation", "campaigns"]
+            },
+            "description": "Get list of automation campaigns"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Collector Welcome Series\",\n  \"description\": \"Automated welcome sequence for new collectors\",\n  \"trigger\": {\n    \"type\": \"contact_created\",\n    \"conditions\": {\n      \"source\": \"website_signup\"\n    }\n  },\n  \"workflow\": [\n    {\n      \"step\": 1,\n      \"action\": \"send_email\",\n      \"template\": \"welcome_email\",\n      \"delay\": \"immediate\"\n    },\n    {\n      \"step\": 2,\n      \"action\": \"send_email\",\n      \"template\": \"coin_catalog\",\n      \"delay\": \"3_days\"\n    }\n  ],\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/automation/campaigns",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "automation", "campaigns"]
+            },
+            "description": "Create new automation campaign"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Campaign Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/automation/campaigns/{{campaign_id}}/analytics",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "automation", "campaigns", "{{campaign_id}}", "analytics"]
+            },
+            "description": "Get performance analytics for a campaign"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "GDPR",
+      "description": "GDPR compliance and data protection",
+      "item": [
+        {
+          "name": "Request Data Export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"collector@example.com\",\n  \"format\": \"json\",\n  \"include_data\": [\n    \"contact_info\",\n    \"communication_history\",\n    \"preferences\",\n    \"purchase_history\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/gdpr/data-export",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "gdpr", "data-export"]
+            },
+            "description": "Request data export for GDPR compliance"
+          },
+          "response": []
+        },
+        {
+          "name": "Request Data Deletion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"collector@example.com\",\n  \"reason\": \"User requested account deletion\",\n  \"confirmation_token\": \"abc123xyz\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/gdpr/data-deletion",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "gdpr", "data-deletion"]
+            },
+            "description": "Request data deletion (right to be forgotten)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Consent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_id\": \"{{contact_id}}\",\n  \"consents\": {\n    \"marketing_emails\": true,\n    \"sms_notifications\": false,\n    \"data_processing\": true,\n    \"third_party_sharing\": false\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/gdpr/consent",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "gdpr", "consent"]
+            },
+            "description": "Update user consent preferences"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/gdpr/audit-log?contact_id={{contact_id}}&start_date=2024-01-01&end_date=2024-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "gdpr", "audit-log"],
+              "query": [
+                {
+                  "key": "contact_id",
+                  "value": "{{contact_id}}"
+                },
+                {
+                  "key": "start_date",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2024-12-31"
+                }
+              ]
+            },
+            "description": "Get GDPR audit log for a contact"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "description": "Analytics, reporting, and insights",
+      "item": [
+        {
+          "name": "Get Dashboard Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analytics/dashboard?period=30d",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analytics", "dashboard"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30d"
+                }
+              ]
+            },
+            "description": "Get dashboard analytics data"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scraping Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analytics/scraping?platform=ebay&date_range=7d",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analytics", "scraping"],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "ebay"
+                },
+                {
+                  "key": "date_range",
+                  "value": "7d"
+                }
+              ]
+            },
+            "description": "Get scraping performance metrics"
+          },
+          "response": []
+        },
+        {
+          "name": "Get CRM Insights",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analytics/crm/insights",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analytics", "crm", "insights"]
+            },
+            "description": "Get CRM performance insights and trends"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-refresh token if expired",
+          "if (pm.environment.get('token_expires_at')) {",
+          "    const expiresAt = new Date(pm.environment.get('token_expires_at'));",
+          "    const now = new Date();",
+          "    if (now >= expiresAt) {",
+          "        console.log('Token expired, refreshing...');",
+          "        // Add token refresh logic here",
+          "    }",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Common test scripts",
+          "pm.test('Status code should be successful', function () {",
+          "    pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+          "});",
+          "",
+          "pm.test('Response time is acceptable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "// Store commonly used values",
+          "if (pm.response.json() && pm.response.json().id) {",
+          "    pm.environment.set('last_created_id', pm.response.json().id);",
+          "}"
+        ]
+      }
+    }
+  ]
+}
+

@@ -1,0 +1,31 @@
+{
+  "max_sites": 3,
+  "max_contacts": 100,
+  "target_sites": [
+    "ebay",
+    "catawiki",
+    "forum_phpbb"
+  ],
+  "email_config": {
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "your-email@gmail.com",
+    "password": "your-app-password",
+    "from_email": "noreply@eurocoinbillcollector.com",
+    "use_tls": true,
+    "daily_limit": 100
+  },
+  "test_recipients": [
+    "test1@example.com",
+    "test2@example.com"
+  ],
+  "pilot_db": "data/pilot_validation.db",
+  "consent_db": "data/pilot_consent.db",
+  "validation_timeout": 300,
+  "deliverability_check_delay": 60,
+  "github_config": {
+    "repo": "owner/repo",
+    "token": "github_token_here",
+    "project_board": "Sprint 2"
+  }
+}

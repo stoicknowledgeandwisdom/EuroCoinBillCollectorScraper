@@ -1,0 +1,496 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-worker
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-worker
+    component: worker
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: celery-worker
+      component: worker
+  template:
+    metadata:
+      labels:
+        app: celery-worker
+        component: worker
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: euro-coin-scraper-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1002
+        fsGroup: 1002
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: celery-worker
+        image: euro-coin-celery
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1002
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - containerPort: 8080
+          name: metrics
+          protocol: TCP
+        command:
+        - celery
+        - -A
+        - src.automation.celery_config
+        - worker
+        - --loglevel=info
+        - --concurrency=$(CELERY_WORKER_CONCURRENCY)
+        - --pool=prefork
+        - --max-tasks-per-child=$(CELERY_WORKER_MAX_TASKS_PER_CHILD)
+        - --prefetch-multiplier=$(CELERY_WORKER_PREFETCH_MULTIPLIER)
+        - --without-gossip
+        - --without-mingle
+        - --without-heartbeat
+        env:
+        - name: PYTHONPATH
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONPATH
+        - name: PYTHONUNBUFFERED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONUNBUFFERED
+        - name: PYTHONDONTWRITEBYTECODE
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONDONTWRITEBYTECODE
+        - name: ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: ENVIRONMENT
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: LOG_LEVEL
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: DATABASE_URL
+              optional: true
+        - name: CELERY_BROKER_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_BROKER_URL
+              optional: true
+        - name: CELERY_RESULT_BACKEND
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_RESULT_BACKEND
+              optional: true
+        - name: CELERY_WORKER_CONCURRENCY
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_WORKER_CONCURRENCY
+        - name: CELERY_WORKER_MAX_TASKS_PER_CHILD
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_WORKER_MAX_TASKS_PER_CHILD
+        - name: CELERY_WORKER_PREFETCH_MULTIPLIER
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_WORKER_PREFETCH_MULTIPLIER
+        - name: CELERY_TASK_SOFT_TIME_LIMIT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_TASK_SOFT_TIME_LIMIT
+        - name: CELERY_TASK_TIME_LIMIT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_TASK_TIME_LIMIT
+        - name: CELERY_RESULT_EXPIRES
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: CELERY_RESULT_EXPIRES
+        - name: METRICS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: METRICS_ENABLED
+        - name: METRICS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: METRICS_PORT
+        - name: SENTRY_DSN
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: SENTRY_DSN
+              optional: true
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: logs
+          mountPath: /app/logs
+        - name: cache
+          mountPath: /app/cache
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - /app/celery_healthcheck.py
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - /app/celery_healthcheck.py
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: euro-coin-scraper-secrets
+      - name: tmp
+        emptyDir: {}
+      - name: logs
+        emptyDir: {}
+      - name: cache
+        emptyDir: {}
+      terminationGracePeriodSeconds: 60
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - celery-worker
+              topologyKey: kubernetes.io/hostname
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-beat
+  namespace: euro-coin-scraper
+  labels:
+    app: celery-beat
+    component: scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: celery-beat
+      component: scheduler
+  template:
+    metadata:
+      labels:
+        app: celery-beat
+        component: scheduler
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: euro-coin-scraper-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1002
+        fsGroup: 1002
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: celery-beat
+        image: euro-coin-celery
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1002
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - containerPort: 8080
+          name: metrics
+          protocol: TCP
+        command:
+        - celery
+        - -A
+        - src.automation.celery_config
+        - beat
+        - --loglevel=info
+        - --pidfile=/tmp/celerybeat.pid
+        - --schedule=/tmp/celerybeat-schedule
+        env:
+        - name: PYTHONPATH
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONPATH
+        - name: PYTHONUNBUFFERED
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONUNBUFFERED
+        - name: PYTHONDONTWRITEBYTECODE
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: PYTHONDONTWRITEBYTECODE
+        - name: ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: ENVIRONMENT
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: euro-coin-scraper-config
+              key: LOG_LEVEL
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: DATABASE_URL
+              optional: true
+        - name: CELERY_BROKER_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_BROKER_URL
+              optional: true
+        - name: CELERY_RESULT_BACKEND
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_RESULT_BACKEND
+              optional: true
+        - name: SENTRY_DSN
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: SENTRY_DSN
+              optional: true
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: logs
+          mountPath: /app/logs
+        - name: celery-beat-data
+          mountPath: /app/celery
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "ps aux | grep '[c]elery.*beat' || exit 1"
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "ps aux | grep '[c]elery.*beat' || exit 1"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: euro-coin-scraper-secrets
+      - name: tmp
+        emptyDir: {}
+      - name: logs
+        emptyDir: {}
+      - name: celery-beat-data
+        emptyDir: {}
+      terminationGracePeriodSeconds: 30
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flower
+  namespace: euro-coin-scraper
+  labels:
+    app: flower
+    component: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flower
+      component: monitoring
+  template:
+    metadata:
+      labels:
+        app: flower
+        component: monitoring
+    spec:
+      serviceAccountName: euro-coin-scraper-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1002
+        fsGroup: 1002
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: flower
+        image: euro-coin-celery
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1002
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - containerPort: 5555
+          name: flower
+          protocol: TCP
+        command:
+        - celery
+        - -A
+        - src.automation.celery_config
+        - flower
+        - --port=5555
+        - --basic_auth=admin:${FLOWER_PASSWORD}
+        - --max_tasks=10000
+        - --url_prefix=/flower
+        env:
+        - name: CELERY_BROKER_URL
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_BROKER_URL
+              optional: true
+        - name: CELERY_RESULT_BACKEND
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: CELERY_RESULT_BACKEND
+              optional: true
+        - name: FLOWER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: euro-coin-scraper-secrets
+              key: FLOWER_PASSWORD
+              optional: true
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /flower/
+            port: 5555
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /flower/
+            port: 5555
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: euro-coin-scraper-secrets
+      - name: tmp
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flower-service
+  namespace: euro-coin-scraper
+  labels:
+    app: flower
+spec:
+  selector:
+    app: flower
+    component: monitoring
+  ports:
+  - name: flower
+    port: 5555
+    targetPort: 5555
+  type: ClusterIP
+

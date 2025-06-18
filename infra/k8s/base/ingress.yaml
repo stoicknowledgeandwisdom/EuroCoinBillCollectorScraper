@@ -1,0 +1,316 @@
+# ClusterIssuer for Let's Encrypt (cert-manager)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+  namespace: euro-coin-scraper
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: admin@eurocoinscraper.com  # Replace with your email
+    privateKeySecretRef:
+      name: letsencrypt-prod-private-key
+    solvers:
+    - http01:
+        ingress:
+          class: nginx
+          podTemplate:
+            spec:
+              nodeSelector:
+                kubernetes.io/os: linux
+    - dns01:
+        azureDNS:
+          clientID: "your-azure-client-id"  # Replace with your Azure client ID
+          clientSecretSecretRef:
+            name: azuredns-config
+            key: client-secret
+          subscriptionID: "your-azure-subscription-id"  # Replace with your Azure subscription ID
+          tenantID: "your-azure-tenant-id"  # Replace with your Azure tenant ID
+          resourceGroupName: "euro-coin-scraper-rg"
+          hostedZoneName: "eurocoinscraper.com"  # Replace with your domain
+          environment: AzurePublicCloud
+
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+  namespace: euro-coin-scraper
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: admin@eurocoinscraper.com  # Replace with your email
+    privateKeySecretRef:
+      name: letsencrypt-staging-private-key
+    solvers:
+    - http01:
+        ingress:
+          class: nginx
+          podTemplate:
+            spec:
+              nodeSelector:
+                kubernetes.io/os: linux
+    - dns01:
+        azureDNS:
+          clientID: "your-azure-client-id"
+          clientSecretSecretRef:
+            name: azuredns-config
+            key: client-secret
+          subscriptionID: "your-azure-subscription-id"
+          tenantID: "your-azure-tenant-id"
+          resourceGroupName: "euro-coin-scraper-rg"
+          hostedZoneName: "eurocoinscraper.com"
+          environment: AzurePublicCloud
+
+---
+# Certificate for main domain
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: euro-coin-scraper-tls
+  namespace: euro-coin-scraper
+spec:
+  secretName: euro-coin-scraper-tls-secret
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+  - eurocoinscraper.com
+  - www.eurocoinscraper.com
+  - api.eurocoinscraper.com
+  - admin.eurocoinscraper.com
+  - flower.eurocoinscraper.com
+
+---
+# Main Ingress with NGINX
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: euro-coin-scraper-ingress
+  namespace: euro-coin-scraper
+  labels:
+    app: euro-coin-scraper
+    component: ingress
+  annotations:
+    # NGINX Ingress Controller annotations
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-next-upstream-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    
+    # Security headers
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      add_header X-Content-Type-Options nosniff;
+      add_header X-Frame-Options DENY;
+      add_header X-XSS-Protection "1; mode=block";
+      add_header Referrer-Policy strict-origin-when-cross-origin;
+      add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; media-src 'self'; object-src 'none'; child-src 'none'; worker-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self';";
+      add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload";
+    
+    # Rate limiting
+    nginx.ingress.kubernetes.io/rate-limit-connection: "10"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    nginx.ingress.kubernetes.io/rate-limit-requests: "60"
+    nginx.ingress.kubernetes.io/rate-limit-requests-per-second: "1"
+    
+    # Certificate management
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/acme-challenge-type: http01
+    
+    # Monitoring
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+    nginx.ingress.kubernetes.io/enable-rewrite-log: "true"
+spec:
+  tls:
+  - hosts:
+    - eurocoinscraper.com
+    - www.eurocoinscraper.com
+    - api.eurocoinscraper.com
+    - admin.eurocoinscraper.com
+    secretName: euro-coin-scraper-tls-secret
+  rules:
+  # Main website
+  - host: eurocoinscraper.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: euro-coin-scraper-service
+            port:
+              number: 80
+  # WWW redirect
+  - host: www.eurocoinscraper.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: euro-coin-scraper-service
+            port:
+              number: 80
+  # API subdomain
+  - host: api.eurocoinscraper.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: euro-coin-scraper-service
+            port:
+              number: 80
+  # Admin interface
+  - host: admin.eurocoinscraper.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: euro-coin-scraper-service
+            port:
+              number: 80
+
+---
+# Flower monitoring ingress (separate for security)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flower-ingress
+  namespace: euro-coin-scraper
+  labels:
+    app: flower
+    component: ingress
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: flower-basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: "Flower Authentication Required"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      add_header X-Content-Type-Options nosniff;
+      add_header X-Frame-Options DENY;
+      add_header X-XSS-Protection "1; mode=block";
+      add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload";
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  tls:
+  - hosts:
+    - flower.eurocoinscraper.com
+    secretName: flower-tls-secret
+  rules:
+  - host: flower.eurocoinscraper.com
+    http:
+      paths:
+      - path: /flower(/|$)(.*)
+        pathType: Prefix
+        backend:
+          service:
+            name: flower-service
+            port:
+              number: 5555
+
+---
+# Basic auth secret for Flower (base64 encoded admin:password)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: flower-basic-auth
+  namespace: euro-coin-scraper
+type: Opaque
+data:
+  auth: YWRtaW46JGFwcjEkSDY1dnppc2kkSlFoZ0V3RzZibU04c21qQ1phVkhMMA== # admin:flower123
+
+---
+# Certificate for Flower
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: flower-tls
+  namespace: euro-coin-scraper
+spec:
+  secretName: flower-tls-secret
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+  - flower.eurocoinscraper.com
+
+---
+# Network Policy for ingress traffic
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-network-policy
+  namespace: euro-coin-scraper
+spec:
+  podSelector:
+    matchLabels:
+      app: euro-coin-scraper
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-nginx
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: ingress-nginx
+    ports:
+    - protocol: TCP
+      port: 8000
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: monitoring
+    ports:
+    - protocol: TCP
+      port: 8080
+
+---
+# Middleware for additional security (if using Traefik instead)
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  namespace: euro-coin-scraper
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+    customResponseHeaders:
+      X-Content-Type-Options: nosniff
+      X-Frame-Options: DENY
+      X-XSS-Protection: "1; mode=block"
+      Strict-Transport-Security: "max-age=31536000; includeSubDomains; preload"
+      Referrer-Policy: strict-origin-when-cross-origin
+    contentTypeNosniff: true
+    frameDeny: true
+    sslRedirect: true
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    stsPreload: true
+
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  namespace: euro-coin-scraper
+spec:
+  rateLimit:
+    burst: 10
+    average: 100
+
